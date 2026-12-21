@@ -68,6 +68,25 @@ def test_evidence_is_reset_after_total_failure(monkeypatch):
     assert ACTIVE_EVIDENCE.get() is None
 
 
+def test_numeric_claim_audit_survives_challenger_failure(monkeypatch):
+    seed(monkeypatch)
+    monkeypatch.setattr(agent, "get_financial_metrics", lambda t: json.dumps({
+        "ticker": t, "financial_period": "2025-12-31", "financial_currency": "USD",
+        "revenue": 125, "company_name": "Example"}))
+
+    def run(messages, model):
+        if model.startswith("gpt"):
+            raise agent.ResearchFailure("unavailable")
+        agent._dispatch_tool("get_competitor_metrics", {"target_ticker": "MSFT", "competitors": ["ORCL"]}, [])
+        return full_memo() + "\nCLAIM [E1] MSFT revenue FY:2024-12-31 USD amount 125", []
+
+    monkeypatch.setattr(research, "run_smart_agent", run)
+    result = research.run_stock_research("MSFT", "claude-test", "gpt-test")
+    assert result.review_status == "Independent challenge unavailable"
+    assert "period mismatch" in result.report
+    assert json.loads(result.to_json())["claim_audit"]["unsupported"] == 1
+
+
 def test_unknown_ids_and_missing_headings_are_exposed():
     log=EvidenceLog()
     flags=research.coverage_report(log,'MSFT','## Research verdict\nConfident answer [E999] https://made-up.example/source')
