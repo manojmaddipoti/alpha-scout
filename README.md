@@ -59,6 +59,36 @@ some comparability gaps. **These checks do not verify every claim, rank stocks, 
 an intrinsic-value model, or prove the latest earnings were found.** Missing sections
 or retrievals stay visible. Two-model agreement is not proof of investment accuracy.
 
+## Checking a number against its citation
+
+The ticker workflow asks the proposer to mark annual revenue and margin
+statements in Sources. For example, if synthetic evidence E1 reports 12%
+operating margin for FY 2025, these two lines have different outcomes:
+
+```text
+CLAIM [E1] DEMO operating_margin_pct FY:2025-12-31 USD pct 12
+CLAIM [E1] DEMO operating_margin_pct FY:2024-12-31 USD pct 12
+```
+
+The first matches; the second has the wrong period. The [checker](claim_audit.py)
+compares issuer, annual period end, underlying financial currency, field, unit
+and exact value against target or peer metrics available before challenge.
+Revenue uses unscaled `amount`; operating and gross margins use `pct` (percentage points).
+Reports show supported, unsupported and unverified counts. The JSON export
+includes each marked line and its reason under `claim_audit`.
+
+Missing source metadata is unverified. Missing markers trigger a manual-review
+warning, not a pass. This checks explicit statements against retrieved fields,
+**not** whether the vendor is correct, prose agrees with the marked lines, or
+a forecast is reliable. Review unmarked text and qualitative interpretations manually.
+
+```sh
+python -m pytest -q tests/test_claim_audit.py tests/test_independent_research.py
+```
+
+The separate [29-prompt evaluation set](evals/README.md) defines questions and
+rubrics; it is not a claim of 29 successful live runs.
+
 ## Models and failure behavior
 
 Defaults are `claude-opus-5-5`, `gpt-6.1-sol` and `gemini-3.1-pro`, with environment
