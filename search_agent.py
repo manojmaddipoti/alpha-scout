@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 from research_evidence import ACTIVE_EVIDENCE, public_url
+from usage_meter import meter
 from valuation import calculate_valuation
 
 import anthropic
@@ -330,6 +331,7 @@ def run_openai_logic(messages, model_name=OPENAI_MODEL):
                 max_output_tokens=16000, store=False,
                 include=["reasoning.encrypted_content"],
             )
+            meter(response)
             if response.status != "completed":
                 raise ResearchFailure("OpenAI returned an incomplete response")
             calls = [item for item in response.output if item.type == "function_call"]
@@ -377,6 +379,7 @@ def run_gemini_logic(messages, model_name=GEMINI_MODEL):
                 },
             )
 
+            meter(response)
             tool_calls = []
             if response.candidates and response.candidates[0].content.parts:
                 for part in response.candidates[0].content.parts:
@@ -432,6 +435,7 @@ def run_claude_logic(messages, model_name=CLAUDE_MODEL):
             ) as stream:
                 response = stream.get_final_message()
 
+            meter(response)
             if response.stop_reason != "tool_use":
                 if response.stop_reason != "end_turn":
                     raise ResearchFailure("Claude returned incomplete research")
