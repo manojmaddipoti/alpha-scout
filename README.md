@@ -6,6 +6,24 @@ catalysts, risks and a supported research verdict. **No portfolio information is
 required or used.** Personal portfolio monitoring and recommendations belong to
 the separate [alpha-scout-research](https://github.com/manojmaddipoti/alpha-scout-research) project.
 
+## Four-minute demo: can the reviewer trust the citation?
+
+**Analyst pilot scenario.** A reviewer needs to know when to stop and inspect a reported annual figure. Start with [the sample memo and scorecard](evals/SAMPLE.md), not a real portfolio.
+
+```mermaid
+flowchart LR
+  Question --> Provider[Bounded model loop]
+  Provider --> Tools[Filings and financial metrics]
+  Tools --> Packet[Run-specific evidence IDs]
+  Packet --> Audit[Period, issuer, currency, unit and value]
+  Audit --> Human[Review unsupported or missing evidence]
+```
+
+1. **0:00** Ask “Does E1 support DEMO's 2024 revenue?” Read the period before comparing the number.
+2. **1:00** Run `python evaluate_research.py`. The offline controls repeat a synthetic packet across all 29 prompts. A citation can resolve while its claim fails. These results are not model grades.
+3. **2:00** Run `python -m pytest -q tests/test_independent_research.py -k 'fallback or total_failure'`. Simulated provider failure exercises the ticker path: the challenger can take over, but cannot independently review itself. If both fail, stop.
+4. **3:00** Compare [optional model runs](evals/README.md) by errors, coverage, latency and estimated cost. Missing evidence needs review; a fast answer with no marked claims is not a pass. For a pilot, measure review time and missed mismatches against a human-labeled sample. Keep research separate from orders and personal portfolio data.
+
 ## What a ticker report contains
 
 1. Research verdict, issuer identity, price date, currency, horizon and confidence.
